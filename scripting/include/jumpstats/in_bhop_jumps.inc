@@ -131,6 +131,8 @@ public in_bhop_js(id, iFog) {
 						g_iVerInfo[id] = IS_MIDDLE;
 					}
 				} else {
+					g_eWhichJump[id] = jt_MultiBhopJump;
+
 					if (g_eJumpType[id] == IS_DUCKBHOP) {
 						show_pre(id, PRE_DUCKBHOP, g_flPreHorSpeed[id], iFog, flPostHorSpeed, iFogType);
 					} else if (g_bInDuck[id]) {

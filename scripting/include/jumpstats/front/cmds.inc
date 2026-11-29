@@ -12,6 +12,7 @@ public init_cmds() {
 	RegisterSayCmd("showpre", "pre",		"cmdShowPre",		ADMIN_ALL, "Show pre");
 	RegisterSayCmd("jumpoff", "jof",		"cmdShowJof",		ADMIN_ALL, "Show jof");
 	RegisterSayCmd("sound", "snd",			"cmdSound",			ADMIN_ALL, "Sound jumps");
+	RegisterSayCmd("bhopfogstats", "bfs",	"cmdBhopFogStats",	ADMIN_ALL, "Show bhop FOG stats");
 }
 
 public cmdShowChatInfo(id) {
@@ -88,6 +89,17 @@ public cmdSound(id) {
 	}
 
 	client_print_color(id, print_team_blue, "[^3%s^1] Sound: ^3%s^1.", g_pCvar[c_szPrefix], g_eSettings[id][S_SOUND] ? "enabled" : "disabled");
+
+	return PLUGIN_HANDLED;
+}
+
+public cmdBhopFogStats(id) {
+	if (!g_pCvar[C_BHOP_FOGSTATS])
+		return PLUGIN_HANDLED;
+
+	settings_bhop_fogstats_set(id, !g_eSettings[id][S_BHOP_FOGSTATS]);
+
+	client_print_color(id, print_team_blue, "[^3%s^1] Bhop FOG stats: ^3%s^1.", g_pCvar[c_szPrefix], g_eSettings[id][S_BHOP_FOGSTATS] ? "enabled" : "disabled");
 
 	return PLUGIN_HANDLED;
 }

@@ -52,7 +52,7 @@ enum _:SETTINGS {
     Float:S_PRE_Y,
     Float:S_SPEED_X,
     Float:S_SPEED_Y,
-    S_BHOP_FOGSTATS,
+    bool:S_BHOP_FOGSTATS,
     bool:S_SPEED_DYNAMIC_COLOR,
     S_SPEED_STATIC_R,
     S_SPEED_STATIC_G,
@@ -125,7 +125,7 @@ public settings_player_connect(id) {
     g_eSettings[id][S_SPEED_X] = g_pCvar[C_SPEED_X];
     g_eSettings[id][S_SPEED_Y] = g_pCvar[C_SPEED_Y];
 
-    g_eSettings[id][S_BHOP_FOGSTATS] = g_pCvar[C_BHOP_FOGSTATS];
+    g_eSettings[id][S_BHOP_FOGSTATS] = bool:(g_pCvar[C_BHOP_FOGSTATS] != 0);
 
     g_eSettings[id][S_SPEED_DYNAMIC_COLOR] = bool:(g_pCvar[C_SPEED_DYNAMIC_COLOR] != 0);
     g_eSettings[id][S_SPEED_STATIC_R] = g_pCvar[C_SPEED_STATIC_R];
@@ -236,8 +236,12 @@ public settings_speed_xy_set(id, Float:flX, Float:flY) {
     g_eSettings[id][S_SPEED_Y] = flY;
 }
 
-public settings_bhop_fogstats_set(id, bFogStats) {
+public settings_bhop_fogstats_set(id, bool:bFogStats) {
     if (g_pCvar[C_BHOP_FOGSTATS]) {
+        if (!bFogStats) {
+            reset_series(id, series_Bhop);
+        }
+
         g_eSettings[id][S_BHOP_FOGSTATS] = bFogStats;
     }
 }
@@ -417,7 +421,7 @@ stock ValidateLoadedSettings(const id) {
     g_eSettings[id][S_SPEED_X] = floatclamp(g_eSettings[id][S_SPEED_X], -1.0, 1.0);
     g_eSettings[id][S_SPEED_Y] = floatclamp(g_eSettings[id][S_SPEED_Y], 0.0, 1.0);
 
-    g_eSettings[id][S_BHOP_FOGSTATS] = bool:(g_eSettings[id][S_BHOP_FOGSTATS] != 0);
+    g_eSettings[id][S_BHOP_FOGSTATS] = bool:(g_eSettings[id][S_BHOP_FOGSTATS] != false);
     g_eSettings[id][S_SPEED_DYNAMIC_COLOR] = bool:(g_eSettings[id][S_SPEED_DYNAMIC_COLOR] != false);
     g_eSettings[id][S_SPEED_STATIC_R] = clamp(g_eSettings[id][S_SPEED_STATIC_R], 0, 255);
     g_eSettings[id][S_SPEED_STATIC_G] = clamp(g_eSettings[id][S_SPEED_STATIC_G], 0, 255);

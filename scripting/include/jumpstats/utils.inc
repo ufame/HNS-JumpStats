@@ -244,7 +244,7 @@ public get_colorchat_by_distance(id, aDistance[ChatDist], JumpType:iJumpType) {
 			aDistance[pro] = 160;
 			aDistance[good] = 150;
 		}
-		case jt_BhopJump, jt_StandUpBhopJump: {
+		case jt_BhopJump, jt_StandUpBhopJump, jt_MultiBhopJump: {
 			aDistance[god] = 247;
 			aDistance[leet] = 245;
 			aDistance[holy] = 240;

@@ -81,6 +81,7 @@ FOG (frames on the ground) - в двух словах, это кол-во frame 
 | showpre / pre | Показать/скрыть престрейфы (HUD) |
 | jumpoff / jof | Показать/скрыть jof (HUD) |
 | sound / snd | On/Off sounds for good jumps |
+| bhopfogstats / bfs | Показать/скрыть сводную FOG-статистику серии bhop |
 
 ## Квары
 
@@ -119,7 +120,7 @@ FOG (frames on the ground) - в двух словах, это кол-во frame 
 | `js_pre_y` | 0.62 | Координата Y pre HUD |
 | `js_speed_x` | -1.0 | Координата X speed/JOF HUD |
 | `js_speed_y` | 0.55 | Координата Y speed/JOF HUD |
-| `js_bhop_fogstats` | 0 | Включает сводную FOG-статистику серии bhop |
+| `js_bhop_fogstats` | 1 | Включает сводную FOG-статистику серии bhop |
 | `js_hud_stats` | 2 | HUD-канал основной статистики |
 | `js_hud_pre` | 3 | HUD-канал pre |
 | `js_hud_speed` | 1 | HUD-канал speed/JOF |

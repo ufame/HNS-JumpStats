@@ -80,6 +80,7 @@ FOG (frames on the ground) - in a nutshell, this is the number of frames (frames
 | showpeed / speed | show/hide speed (HUD)
 | showpre / pre | show/hide prestreifs (HUD) |
 | jumpoff / jof | show/hide jof (HUD) |
+| bhopfogstats / bfs | show/hide aggregate FOG statistics for a bhop sequence |
 
 ## Cvar
 
@@ -118,7 +119,7 @@ FOG (frames on the ground) - in a nutshell, this is the number of frames (frames
 | `js_pre_y` | 0.62 | Y coordinate of the pre HUD |
 | `js_speed_x` | -1.0 | X coordinate of the speed/JOF HUD |
 | `js_speed_y` | 0.55 | Y coordinate of the speed/JOF HUD |
-| `js_bhop_fogstats` | 0 | Enables aggregate FOG statistics for a bhop sequence |
+| `js_bhop_fogstats` | 1 | Enables aggregate FOG statistics for a bhop sequence |
 | `js_hud_stats` | 2 | HUD channel for the main statistics |
 | `js_hud_pre` | 3 | HUD channel for pre |
 | `js_hud_speed` | 1 | HUD channel for speed/JOF |

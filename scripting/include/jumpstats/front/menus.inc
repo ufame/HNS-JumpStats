@@ -171,6 +171,13 @@ public ShowEnableOptionsMenu(const id) {
 		iLen += formatex(szBuffer[iLen], charsmax(szBuffer) - iLen, "\r5. \dJumpOff [server off]^n");
 	}
 
+	if (g_pCvar[C_BHOP_FOGSTATS]) {
+		iLen += formatex(szBuffer[iLen], charsmax(szBuffer) - iLen, "\r6. \wBhop FOG stats [%s]^n", g_eSettings[id][S_BHOP_FOGSTATS] ? "\yOn\w" : "\dOff\w");
+		iKeys |= MENU_KEY_6;
+	} else {
+		iLen += formatex(szBuffer[iLen], charsmax(szBuffer) - iLen, "\r6. \dBhop FOG stats [server off]^n");
+	}
+
 	iLen += formatex(szBuffer[iLen], charsmax(szBuffer) - iLen, "^n");
 	iLen += formatex(szBuffer[iLen], charsmax(szBuffer) - iLen, "\r8. \wBack^n");
 	iKeys |= MENU_KEY_8;
@@ -201,6 +208,10 @@ public HandleEnableOptionsMenu(const id, const key) {
 		}
 		case 4: {
 			cmdShowJof(id);
+			ShowEnableOptionsMenu(id);
+		}
+		case 5: {
+			cmdBhopFogStats(id);
 			ShowEnableOptionsMenu(id);
 		}
 		case 7: {

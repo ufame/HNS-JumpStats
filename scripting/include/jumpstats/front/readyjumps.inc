@@ -66,7 +66,7 @@ public ready_jumps(id, Float:flEndJump[3]) {
 			if (g_eJumpstats[id][js_flDistance] < 200.0)
 				g_eFailJump[id] = fj_notshow;
 		}
-		case jt_BhopJump, jt_StandUpBhopJump, jt_DuckBhopJump, jt_LadderJump, jt_BhopInDuck: {
+		case jt_BhopJump, jt_StandUpBhopJump, jt_DuckBhopJump, jt_LadderJump, jt_BhopInDuck, jt_MultiBhopJump: {
 			if (g_eJumpstats[id][js_flDistance] < 120.0)
 				g_eFailJump[id] = fj_notshow;
 		}
@@ -196,7 +196,7 @@ public show_stats_hud(id) {
 			g_eJumpData[id][g_iJumps[id]][JUMP_PRE], 
 			g_iStrafes[id]);
 		}
-		case jt_BhopJump, jt_StandUpBhopJump, jt_DuckBhopJump, jt_BhopInDuck, jt_WeirdJump: {
+		case jt_BhopJump, jt_StandUpBhopJump, jt_DuckBhopJump, jt_BhopInDuck, jt_MultiBhopJump, jt_WeirdJump: {
 			iStatsLen += format(szStatsMess[iStatsLen], sizeof szStatsMess - iStatsLen, "\
 			^t%s%s%s: %.3f^n\
 			^tjump (%d): %.1f^n\
@@ -299,7 +299,7 @@ public show_console(id) {
 		case jt_LongJump, jt_HighJump, jt_LadderJump: {
 			client_print(id, print_console, "%s (%s)^nDistance: %.3f unit/s^nEndspeed: %.3f unit/s^nPrestrafe: %.0f^nFrames: %d", g_eNameJumps[g_eWhichJump[id]][info_hud], g_eNameJumps[g_eWhichJump[id]][info_console], g_eJumpstats[id][js_flDistance], g_eJumpstats[id][js_flEndSpeed], g_eJumpData[id][g_iJumps[id]][JUMP_PRE], g_eJumpstats[id][js_iFrames]);
 		}
-		case jt_BhopJump, jt_StandUpBhopJump, jt_DuckBhopJump, jt_BhopInDuck, jt_WeirdJump: {
+		case jt_BhopJump, jt_StandUpBhopJump, jt_DuckBhopJump, jt_BhopInDuck, jt_MultiBhopJump, jt_WeirdJump: {
 			client_print(id, print_console, "%s%s%s (%s)^nDistance: %.3f unit/s^nEndspeed: %.3f unit/s^njump %d FOG: %.0f^nPrestrafe: %.0f^nFrames: %d", szPreMess, g_VerAir[g_iVerInfo[id]][info_hud], g_eNameJumps[g_eWhichJump[id]][info_hud], g_eNameJumps[g_eWhichJump[id]][info_console], g_eJumpstats[id][js_flDistance], g_eJumpstats[id][js_flEndSpeed], g_eJumpData[id][g_iJumps[id]][JUMP_FOG], g_eJumpData[id][g_iJumps[id]][JUMP_PRE], g_eJumpData[id][1][JUMP_PRE], g_eJumpstats[id][js_iFrames]);
 		}
 		case jt_CountJump, jt_StandUPCountJump: {
