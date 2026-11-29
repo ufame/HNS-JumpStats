@@ -131,15 +131,17 @@ public in_bhop_js(id, iFog) {
 						g_iVerInfo[id] = IS_MIDDLE;
 					}
 				} else {
-					g_eWhichJump[id] = jt_MultiBhopJump;
-
 					if (g_eJumpType[id] == IS_DUCKBHOP) {
+						g_eWhichJump[id] = jt_MultiDuckBhopJump;
 						show_pre(id, PRE_DUCKBHOP, g_flPreHorSpeed[id], iFog, flPostHorSpeed, iFogType);
 					} else if (g_bInDuck[id]) {
+						g_eWhichJump[id] = jt_MultiBhopInDuck;
 						show_pre(id, PRE_BID, g_flPreHorSpeed[id], iFog, flPostHorSpeed, iFogType);
 					} else if (g_eJumpType[id] == IS_SBJ) {
+						g_eWhichJump[id] = jt_MultiStandUpBhopJump;
 						show_pre(id, PRE_SBJ, g_flPreHorSpeed[id], iFog, flPostHorSpeed, iFogType);
-					} else if (g_eJumpType[id] == IS_BHJ) {
+					} else if (g_eJumpType[id] == IS_BHJ || g_eJumpType[id] == IS_JUMP) {
+						g_eWhichJump[id] = jt_MultiBhopJump;
 						show_pre(id, PRE_BHOP, g_flPreHorSpeed[id], iFog, flPostHorSpeed, iFogType);
 					}
 				}

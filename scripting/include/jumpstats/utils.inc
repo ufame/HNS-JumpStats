@@ -244,14 +244,14 @@ public get_colorchat_by_distance(id, aDistance[ChatDist], JumpType:iJumpType) {
 			aDistance[pro] = 160;
 			aDistance[good] = 150;
 		}
-		case jt_BhopJump, jt_StandUpBhopJump, jt_MultiBhopJump: {
+		case jt_BhopJump, jt_StandUpBhopJump, jt_MultiBhopJump, jt_MultiStandUpBhopJump: {
 			aDistance[god] = 247;
 			aDistance[leet] = 245;
 			aDistance[holy] = 240;
 			aDistance[pro] = 235;
 			aDistance[good] = 230;
 		}
-		case jt_BhopInDuck, jt_DuckBhopJump: {
+		case jt_BhopInDuck, jt_DuckBhopJump, jt_MultiBhopInDuck, jt_MultiDuckBhopJump: {
 			aDistance[god] = 220;
 			aDistance[leet] = 217;
 			aDistance[holy] = 215;

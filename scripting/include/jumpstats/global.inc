@@ -32,7 +32,10 @@ enum JumpType {
 	jt_LadderJump = 10,
 	jt_BhopInDuck = 11,
 	jt_MultiBhopJump = 12,
-	jt_Not = 13
+	jt_MultiStandUpBhopJump = 13,
+	jt_MultiDuckBhopJump = 14,
+	jt_MultiBhopInDuck = 15,
+	jt_Not = 16
 };
 
 enum BugType {
