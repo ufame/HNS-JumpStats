@@ -166,8 +166,4 @@ stock add_bhop_series_move(id, iFog, Float:flPre, Float:flPost) {
 	g_eBhopSeriesMoves[id][iMove][BHOP_SERIES_POST] = flPost;
 	g_eBhopSeriesMoves[id][iMove][BHOP_SERIES_FOG] = iFog;
 	g_eSeriesData[id][series_Bhop][SERIES_MOVES]++;
-
-	if (g_bDebugMode) {
-		client_print(id, print_chat, "bhop series move %d", g_eSeriesData[id][series_Bhop][SERIES_MOVES]);
-	}
 }

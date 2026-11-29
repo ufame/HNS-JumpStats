@@ -3,7 +3,8 @@
 #define NJUMPS 100
 #define MAX_SERIES_MOVES 100
 
-new bool:g_bDebugMode;
+const Float:JUMP_GEOMETRY_EPSILON = 0.03125;
+const Float:JUMP_EDGE_TRACE_DISTANCE = 56.0;
 
 enum _:ChatDist {
 	good = 0, pro, holy, leet, god
@@ -52,6 +53,9 @@ enum _:JUMPSTATS {
 };
 
 new g_eJumpstats[MAX_PLAYERS + 1][JUMPSTATS];
+new bool:g_bJumpOffEdgeFound[MAX_PLAYERS + 1];
+new Float:g_flJumpOffOrigin[MAX_PLAYERS + 1][3];
+new Float:g_flJumpOffNormal[MAX_PLAYERS + 1][3];
 
 enum _:PRESTATS {
 	ptSideWays,
@@ -198,6 +202,7 @@ new bool:g_bOldInDuck[3][MAX_PLAYERS + 1];
 
 new bool:g_bPrevLadder[MAX_PLAYERS + 1];
 new bool:g_isLadderBhop[MAX_PLAYERS + 1];
+new bool:g_bJumpAboveStart[MAX_PLAYERS + 1];
 new bool:g_bLdjAboveStart[MAX_PLAYERS + 1];
 new Float:g_flLdjStartCos[MAX_PLAYERS + 1];
 new Float:g_flLdjEndCos[MAX_PLAYERS + 1];

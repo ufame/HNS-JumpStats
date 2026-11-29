@@ -5,12 +5,6 @@ stock in_jumpbug_js(id, iButtons) {
 
 	new bool:isDuckRelease = !(iButtons & IN_DUCK) && (g_iPrevButtons[id] & IN_DUCK);
 	new bool:isJumpPress = (iButtons & IN_JUMP) && !(g_iPrevButtons[id] & IN_JUMP);
-	new bool:isVerticalBounce = g_flPrevVelocity[id][2] < 0.0 && g_flVelocity[id][2] > 0.0;
-
-	if (!g_pCvar[c_iUseForwards] && isDuckRelease && isJumpPress && isVerticalBounce) {
-		finish_jumpbug(id, g_flPrevOrigin[id]);
-		return;
-	}
 
 	if (!g_eJumpBugData[id][JB_FRAMES]) {
 		if (isDuckRelease && isJumpPress && g_flVelocity[id][2] < 0.0) {

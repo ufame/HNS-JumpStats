@@ -46,7 +46,7 @@ public ready_jumps(id, Float:flEndJump[3]) {
 
 	//client_print_color(0, 0, "ready first (%.2f) last (%.2f)", g_flFirstJump[id][2], flOrigin[2])
 
-	if (flOrigin[2] <  g_flFirstJump[id][2]) {
+	if (flOrigin[2] < g_flFirstJump[id][2] - JUMP_GEOMETRY_EPSILON) {
 		flOrigin[2] = g_flFirstJump[id][2];
 		g_eFailJump[id] = fj_fail;
 	}
@@ -55,12 +55,8 @@ public ready_jumps(id, Float:flEndJump[3]) {
 		g_eJumpstats[id][js_flDistance] = vector_hor_distance(g_flFirstJump[id], flOrigin);
 	} else {
 		g_eJumpstats[id][js_flDistance] = vector_hor_distance(g_flFirstJump[id], flOrigin) + 32.0;
+		calc_landing_block(id, flEndJump, !bool:(get_entvar(id, var_flags) & FL_ONGROUND));
 	}
-
-	if (g_eWhichJump[id] != jt_LadderJump && g_eJumpstats[id][js_flDistance] > 64.0) {
-		g_eJumpstats[id][js_flLanding] = g_eJumpstats[id][js_flDistance] - (g_eJumpstats[id][js_iJumpBlock] + g_eJumpstats[id][js_flJof]);
-	}
-
 	if (!g_pCvar[c_iNoslow] && get_entvar(id, var_fuser2) == 0.0 && g_eWhichJump[id] != jt_LadderJump) {
 		g_eFailJump[id] = fj_notshow;
 	}
@@ -106,9 +102,11 @@ public ready_jumps(id, Float:flEndJump[3]) {
 
 	arrayset(g_eJumpstats[id], 0, JUMPSTATS);
 	g_eJumpstats[id][js_iJumpBlock] = 1000;
+	reset_jump_geometry(id);
 
 	g_ePreStats[id][ptLadderBhop] = false;
 	g_ePreStats[id][ptSideWays] = false;
+	g_bJumpAboveStart[id] = false;
 	g_bLdjAboveStart[id] = false;
 
 	reset_strafes(id);
@@ -127,7 +125,6 @@ public ready_jumps(id, Float:flEndJump[3]) {
 	
 	g_isFalling[id] = false;
 	g_isTouched[id] = false;
-
 	g_iDetectHJ[id] = 0;
 	g_flStartSpeed[id] = 0.0;
 }
@@ -244,13 +241,13 @@ public show_stats_hud(id) {
 		if (g_eWhichJump[id] == jt_LadderJump && g_eStrafeStats[id][0][st_flSpeed] != 0) {
 			iStatsLen += format(szStatsMess[iStatsLen], sizeof szStatsMess - iStatsLen, "^t^tturn speed: %4.3f", g_eStrafeStats[id][0][st_flSpeed]);
 		}
-		if (!g_eFailJump[id] && g_eWhichJump[id] != jt_LadderJump && g_eJumpstats[id][js_iJumpBlock] < 290.0 && g_eJumpstats[id][js_iJumpBlock] > 200.0 && g_eJumpstats[id][js_flJof] < 100.0 && g_eJumpstats[id][js_flJof] != 0.0 && (g_eJumpstats[id][js_iJumpBlock] + g_eJumpstats[id][js_flJof]) < g_eJumpstats[id][js_flDistance]) {
+		if (!g_eFailJump[id] && g_eWhichJump[id] != jt_LadderJump && g_eJumpstats[id][js_iJumpBlock] < 290.0 && g_eJumpstats[id][js_iJumpBlock] > 200.0 && g_eJumpstats[id][js_flJof] < 100.0 && (g_eJumpstats[id][js_iJumpBlock] + g_eJumpstats[id][js_flJof]) < g_eJumpstats[id][js_flDistance]) {
 			if ((g_eJumpstats[id][js_iJumpBlock] + g_eJumpstats[id][js_flLanding] + g_eJumpstats[id][js_flJof]) > (g_eJumpstats[id][js_flDistance] + 10.0) || g_eJumpstats[id][js_flLanding] <= 0.0) {
 				iStatsLen += format(szStatsMess[iStatsLen], sizeof szStatsMess - iStatsLen, "^n^tblock: %d^n^tJof: %.f", g_eJumpstats[id][js_iJumpBlock], g_eJumpstats[id][js_flJof]);
 			} else {
 				iStatsLen += format(szStatsMess[iStatsLen], sizeof szStatsMess - iStatsLen, "^n^tblock: %d^n^tJof: %.f	land: %.f", g_eJumpstats[id][js_iJumpBlock], g_eJumpstats[id][js_flJof], g_eJumpstats[id][js_flLanding]);
 			}
-		} else if (g_eFailJump[id] && g_eWhichJump[id] != jt_LadderJump && g_eJumpstats[id][js_iJumpBlock] < 290.0 && g_eJumpstats[id][js_iJumpBlock] > 200.0 && g_eJumpstats[id][js_flJof] < 100.0 && g_eJumpstats[id][js_flJof] != 0.0) {
+		} else if (g_eFailJump[id] && g_eWhichJump[id] != jt_LadderJump && g_eJumpstats[id][js_iJumpBlock] < 290.0 && g_eJumpstats[id][js_iJumpBlock] > 200.0 && g_eJumpstats[id][js_flJof] < 100.0) {
 			iStatsLen += format(szStatsMess[iStatsLen], sizeof szStatsMess - iStatsLen, "^n^tblock: %d^n^tJof: %.f", g_eJumpstats[id][js_iJumpBlock], g_eJumpstats[id][js_flJof]);
 		} else if (g_eWhichJump[id] != jt_LadderJump && g_eJumpstats[id][js_flJof] < 100.0 && g_eJumpstats[id][js_flJof] != 0.0) {
 			iStatsLen += format(szStatsMess[iStatsLen], sizeof szStatsMess - iStatsLen, "^n^tJof: %.f", g_eJumpstats[id][js_flJof]);
@@ -259,6 +256,7 @@ public show_stats_hud(id) {
 		if (g_isTouched[id]) {
 			iStatsLen += format(szStatsMess[iStatsLen], sizeof szStatsMess - iStatsLen, "^n^ttouch");
 		}
+
 	}
 
 	for (new i = 1; i <= MaxClients; i++) {
@@ -351,18 +349,19 @@ public show_console(id) {
 			client_print(id, print_console, "Pre jump: %.f, FOG(%d)", g_eJumpData[id][g_iJumps[id]][JUMP_PRE], g_eJumpData[id][g_iJumps[id]][JUMP_FOG]);
 
 	}
-	
+
 	if (g_isTouched[id]) {
 		client_print(id, print_console, "^nProbably touched something");
 	}
-	if (!g_eFailJump[id] && g_eWhichJump[id] != jt_LadderJump && g_eJumpstats[id][js_iJumpBlock] < 290.0 && g_eJumpstats[id][js_iJumpBlock] > 200.0 && g_eJumpstats[id][js_flJof] < 100.0 && g_eJumpstats[id][js_flJof] != 0.0 && (g_eJumpstats[id][js_iJumpBlock] + g_eJumpstats[id][js_flJof]) < g_eJumpstats[id][js_flDistance]) {
+
+	if (!g_eFailJump[id] && g_eWhichJump[id] != jt_LadderJump && g_eJumpstats[id][js_iJumpBlock] < 290.0 && g_eJumpstats[id][js_iJumpBlock] > 200.0 && g_eJumpstats[id][js_flJof] < 100.0 && (g_eJumpstats[id][js_iJumpBlock] + g_eJumpstats[id][js_flJof]) < g_eJumpstats[id][js_flDistance]) {
 		if ((g_eJumpstats[id][js_iJumpBlock] + g_eJumpstats[id][js_flLanding] + g_eJumpstats[id][js_flJof]) > (g_eJumpstats[id][js_flDistance] + 10.0) || g_eJumpstats[id][js_flLanding] <= 0.0)
 			client_print(id, print_console, "^nBlock: %d / Jumpoff: %.f", g_eJumpstats[id][js_iJumpBlock], g_eJumpstats[id][js_flJof]);
 		else
 			client_print(id, print_console, "^nBlock: %d / Jumpoff: %.f / Landing: %.f", g_eJumpstats[id][js_iJumpBlock], g_eJumpstats[id][js_flJof], g_eJumpstats[id][js_flLanding]);
-	} else if (g_eFailJump[id] && g_eWhichJump[id] != jt_LadderJump && g_eJumpstats[id][js_iJumpBlock] < 290.0 && g_eJumpstats[id][js_iJumpBlock] > 200.0 && g_eJumpstats[id][js_flJof] < 100.0 && g_eJumpstats[id][js_flJof] != 0.0 && (g_eJumpstats[id][js_iJumpBlock] + g_eJumpstats[id][js_flJof]) < g_eJumpstats[id][js_flDistance]) {
+	} else if (g_eFailJump[id] && g_eWhichJump[id] != jt_LadderJump && g_eJumpstats[id][js_iJumpBlock] < 290.0 && g_eJumpstats[id][js_iJumpBlock] > 200.0 && g_eJumpstats[id][js_flJof] < 100.0 && (g_eJumpstats[id][js_iJumpBlock] + g_eJumpstats[id][js_flJof]) < g_eJumpstats[id][js_flDistance]) {
 		client_print(id, print_console, "^nFail Block: %d / Jumpoff: %.f", g_eJumpstats[id][js_iJumpBlock], g_eJumpstats[id][js_flJof]);
-	} else if (g_eFailJump[id] && g_eWhichJump[id] != jt_LadderJump && g_eJumpstats[id][js_flJof] < 100.0 && g_eJumpstats[id][js_flJof] != 0.0 && g_eJumpstats[id][js_iJumpBlock] < 290.0 && g_eJumpstats[id][js_iJumpBlock] > 200.0) {
+	} else if (g_eFailJump[id] && g_eWhichJump[id] != jt_LadderJump && g_eJumpstats[id][js_flJof] < 100.0 && g_eJumpstats[id][js_iJumpBlock] < 290.0 && g_eJumpstats[id][js_iJumpBlock] > 200.0) {
 		client_print(id, print_console, "^nFail Block: %d / Jumpoff: %.f", g_eJumpstats[id][js_iJumpBlock], g_eJumpstats[id][js_flJof]);
 	} else if (g_eFailJump[id] && g_eWhichJump[id] != jt_LadderJump && g_eJumpstats[id][js_flJof] < 100.0 && g_eJumpstats[id][js_flJof] != 0.0) {
 		client_print(id, print_console, "^nFail Jumpoff: %.f", g_eJumpstats[id][js_flJof]);
@@ -401,7 +400,7 @@ public show_chat(id) {
 			iLen += format(szJumpInfoMess[iLen], sizeof szJumpInfoMess - iLen, " (^3%d^1 ducks)", g_iDucks[id]);
 	}
 
-	if (g_eWhichJump[id] != jt_LadderJump && g_eJumpstats[id][js_iJumpBlock] < 290.0 && g_eJumpstats[id][js_iJumpBlock] > 200.0 && g_eJumpstats[id][js_flJof] < 100.0 && g_eJumpstats[id][js_flJof] != 0.0 && (g_eJumpstats[id][js_iJumpBlock] + g_eJumpstats[id][js_flJof]) < g_eJumpstats[id][js_flDistance]) {
+	if (g_eWhichJump[id] != jt_LadderJump && g_eJumpstats[id][js_iJumpBlock] < 290.0 && g_eJumpstats[id][js_iJumpBlock] > 200.0 && g_eJumpstats[id][js_flJof] < 100.0 && (g_eJumpstats[id][js_iJumpBlock] + g_eJumpstats[id][js_flJof]) < g_eJumpstats[id][js_flDistance]) {
 		if (iColor == holy || iColor == god)
 			iLen += format(szJumpInfoMess[iLen], sizeof szJumpInfoMess - iLen, " (block: ^4%d%s)", g_eJumpstats[id][js_iJumpBlock], iColor == god ? "^3" : "^1");
 		else

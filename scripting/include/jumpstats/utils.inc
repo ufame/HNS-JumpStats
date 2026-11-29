@@ -2,11 +2,18 @@ stock bool:is_jumpstats_hud_recipient(const viewer, const player) {
 	return !is_user_hltv(viewer) && (viewer == player || g_isUserSpec[viewer] == player);
 }
 
+stock reset_jump_geometry(id) {
+	g_bJumpOffEdgeFound[id] = false;
+	arrayset(g_flJumpOffOrigin[id], 0.0, 3);
+	arrayset(g_flJumpOffNormal[id], 0.0, 3);
+}
+
 stock reset_stats(id) {
 	g_eWhichJump[id] = jt_Not;
 
 	arrayset(g_eJumpstats[id], 0, JUMPSTATS);
 	g_eJumpstats[id][js_iJumpBlock] = 1000;
+	reset_jump_geometry(id);
 
 	arrayset(g_ePreStats[id], false, PRESTATS);
 
@@ -33,6 +40,7 @@ stock reset_stats(id) {
 	arrayset(g_flFirstJump[id], 0.0, 3);
 
 	g_isLadderBhop[id] = false;
+	g_bJumpAboveStart[id] = false;
 	g_bLdjAboveStart[id] = false;
 	g_flLdjStartCos[id] = 0.0;
 	g_flLdjEndCos[id] = 0.0;
@@ -255,110 +263,231 @@ public get_colorchat_by_distance(id, aDistance[ChatDist], JumpType:iJumpType) {
 	return PLUGIN_HANDLED;
 }
 
-public calc_jof_block(id, Float:flJumpOff[3]) {
-	new Float:flOrigin[3];
-	new Float:tmpblock[3], tmpjblock[3], Float:tmpOrigin[3], Float:tmpOrigin2[3];
-	flOrigin = flJumpOff;
-	flOrigin[2] = flOrigin[2] - 36.1;
+stock bool:trace_jumpoff_axis_edge(id, iAxis, iSign, Float:flTraceHeight, iHull,
+	Float:flEdgeOrigin[3], Float:flEdgeNormal[3]) {
+	new Float:flStart[3], Float:flDestination[3];
+	flStart = g_flPrevOrigin[id];
+	flDestination = g_flPrevOrigin[id];
+	flStart[iAxis] += JUMP_EDGE_TRACE_DISTANCE * float(iSign);
+	flStart[2] -= flTraceHeight;
+	flDestination[2] -= flTraceHeight;
 
-	new block_checking[3];
+	new iTrace = create_tr2();
+	engfunc(EngFunc_TraceHull, flStart, flDestination, DONT_IGNORE_MONSTERS, iHull, id, iTrace);
 
-	for (new i = 0, j = -18; i < 3; i++, j = j + 18) {
-		tmpOrigin = flOrigin;
-		tmpOrigin2 = flOrigin;
-		tmpblock = flOrigin;
-		if (g_flVelocity[id][1] > 0 && floatabs(g_flVelocity[id][1]) > floatabs(g_flVelocity[id][0])) {
-			tmpOrigin[1] = flOrigin[1] + 100;
-			tmpOrigin2[1] = flOrigin[1] - 16;
-
-			tmpOrigin[0] = tmpOrigin[0] + j;
-			tmpOrigin2[0] = tmpOrigin2[0] + j;
-
-			tmpblock[1] = flOrigin[1] + 290.0 + 1;
-			tmpblock[0] = tmpblock[0] + j;
-		} else if (g_flVelocity[id][1] < 0 && floatabs(g_flVelocity[id][1]) > floatabs(g_flVelocity[id][0])) {
-			tmpOrigin[1] = flOrigin[1] - 100;
-			tmpOrigin2[1] = flOrigin[1] + 16;
-
-			tmpOrigin[0] = tmpOrigin[0] + j;
-			tmpOrigin2[0] = tmpOrigin2[0] + j;
-
-			tmpblock[1] = flOrigin[1] - 290.0 + 1;
-			tmpblock[0] = tmpblock[0] + j;
-		} else if (g_flVelocity[id][0] > 0 && floatabs(g_flVelocity[id][0]) > floatabs(g_flVelocity[id][1])) {
-			tmpOrigin[0] = flOrigin[0] + 100;
-			tmpOrigin2[0] = flOrigin[0] - 16;
-
-			tmpOrigin[1] = tmpOrigin[1] + j;
-			tmpOrigin2[1] = tmpOrigin2[1] + j;
-
-			tmpblock[0] = flOrigin[0] + 290.0 + 1;
-			tmpblock[1] = tmpblock[1] + j;
-		} else if (g_flVelocity[id][0] < 0 && floatabs(g_flVelocity[id][0]) > floatabs(g_flVelocity[id][1])) {
-			tmpOrigin[0] = flOrigin[0] - 100;
-			tmpOrigin2[0] = flOrigin[0] + 16;
-
-			tmpOrigin[1] = tmpOrigin[1] + j;
-			tmpOrigin2[1] = tmpOrigin2[1] + j;
-
-			tmpblock[0] = flOrigin[0] - 290.0 + 1;
-			tmpblock[1] = tmpblock[1] + j;
-		}
-
-		new Float:tmpEdgeOrigin[3];
-
-		engfunc(EngFunc_TraceLine, tmpOrigin, tmpOrigin2, IGNORE_GLASS, id, 0);
-		get_tr2(0, TR_vecEndPos, tmpEdgeOrigin);
-
-		if (get_distance_f(tmpEdgeOrigin, tmpOrigin2) != 0.0) {
-			g_eJumpstats[id][js_flJof] = get_distance_f(tmpEdgeOrigin, tmpOrigin2) - 0.031250;
-			show_jof(id, g_eJumpstats[id][js_flJof]);
-		}
-
-		new Float:tmpblockOrigin[3];
-
-		engfunc(EngFunc_TraceLine, tmpEdgeOrigin, tmpblock, IGNORE_GLASS, id, 0);
-		get_tr2(0, TR_vecEndPos, tmpblockOrigin);
-
-		if (get_distance_f(tmpblockOrigin, tmpEdgeOrigin) != 0.0) {
-			tmpjblock[i] = floatround(get_distance_f(tmpblockOrigin, tmpEdgeOrigin), floatround_floor) + 1;
-		}
-
-		new Float:checkblock1[3], Float:checkblock2[3];
-		tmpblockOrigin[2] = tmpblockOrigin[2] - 1.0;
-
-		checkblock1 = tmpblockOrigin;
-
-		if (g_flVelocity[id][1] > 0 && floatabs(g_flVelocity[id][1]) > floatabs(g_flVelocity[id][0])) {
-			checkblock1[1] = checkblock1[1] + 2.0;
-		} else if (g_flVelocity[id][1] < 0 && floatabs(g_flVelocity[id][1]) > floatabs(g_flVelocity[id][0])) {
-			checkblock1[1] = checkblock1[1] - 2.0;
-		} else if (g_flVelocity[id][0] > 0 && floatabs(g_flVelocity[id][0]) > floatabs(g_flVelocity[id][1])) {
-			checkblock1[0] = checkblock1[0] + 2.0;
-		} else if (g_flVelocity[id][0] < 0 && floatabs(g_flVelocity[id][0]) > floatabs(g_flVelocity[id][1])) {
-			checkblock1[0] = checkblock1[0] - 2.0;
-		}
-
-		checkblock2 = checkblock1;
-		checkblock2[2] = checkblock2[2] + 18.0;
-
-		new Float:tmpcheckblock[3];
-		engfunc(EngFunc_TraceLine, checkblock2, checkblock1, IGNORE_GLASS, id, 0);
-		get_tr2(0, TR_vecEndPos, tmpcheckblock);
-
-		if (floatabs(tmpblockOrigin[2] - tmpcheckblock[2]) == 0.0) {
-			block_checking[i] = 1;
-		}
+	new Float:flFraction;
+	get_tr2(iTrace, TR_flFraction, flFraction);
+	if (flFraction >= 1.0 || get_tr2(iTrace, TR_StartSolid) || get_tr2(iTrace, TR_AllSolid)) {
+		free_tr2(iTrace);
+		return false;
 	}
 
-	if (tmpjblock[0] != 0 && tmpjblock[0] <= tmpjblock[1] && tmpjblock[0] <= tmpjblock[2]) {
-		if (!block_checking[0])
-			g_eJumpstats[id][js_iJumpBlock] = tmpjblock[0];
-	} else if (tmpjblock[1] != 0 && tmpjblock[1] <= tmpjblock[2] && tmpjblock[1] <= tmpjblock[0]) {
-		if (!block_checking[1])
-			g_eJumpstats[id][js_iJumpBlock] = tmpjblock[1];
-	} else if (tmpjblock[2] != 0 && tmpjblock[2] <= tmpjblock[1] && tmpjblock[2] <= tmpjblock[0]) {
-		if (!block_checking[2])
-			g_eJumpstats[id][js_iJumpBlock] = tmpjblock[2];
-	} else g_eJumpstats[id][js_iJumpBlock] = 0;
+	get_tr2(iTrace, TR_vecPlaneNormal, flEdgeNormal);
+	if (flEdgeNormal[2] > 0.7) {
+		free_tr2(iTrace);
+		return false;
+	}
+
+	get_tr2(iTrace, TR_vecEndPos, flEdgeOrigin);
+	free_tr2(iTrace);
+	return true;
+}
+
+stock bool:trace_jumpoff_direction_edge(id, Float:flDirection[3], Float:flTraceHeight, iHull,
+	Float:flEdgeOrigin[3], Float:flEdgeNormal[3]) {
+	new Float:flStart[3], Float:flDestination[3];
+	flStart = g_flPrevOrigin[id];
+	flDestination = g_flPrevOrigin[id];
+	flStart[0] += JUMP_EDGE_TRACE_DISTANCE * flDirection[0];
+	flStart[1] += JUMP_EDGE_TRACE_DISTANCE * flDirection[1];
+	flStart[2] -= flTraceHeight;
+	flDestination[2] -= flTraceHeight;
+
+	new iTrace = create_tr2();
+	engfunc(EngFunc_TraceHull, flStart, flDestination, DONT_IGNORE_MONSTERS, iHull, id, iTrace);
+
+	new Float:flFraction;
+	get_tr2(iTrace, TR_flFraction, flFraction);
+	if (flFraction >= 1.0 || get_tr2(iTrace, TR_StartSolid) || get_tr2(iTrace, TR_AllSolid)) {
+		free_tr2(iTrace);
+		return false;
+	}
+
+	get_tr2(iTrace, TR_vecPlaneNormal, flEdgeNormal);
+	if (flEdgeNormal[2] > 0.7) {
+		free_tr2(iTrace);
+		return false;
+	}
+
+	get_tr2(iTrace, TR_vecEndPos, flEdgeOrigin);
+	free_tr2(iTrace);
+	return true;
+}
+
+stock calc_jumpoff_edge(id) {
+	reset_jump_geometry(id);
+	g_eJumpstats[id][js_flJof] = 0.0;
+	g_eJumpstats[id][js_flLanding] = 0.0;
+	g_eJumpstats[id][js_iJumpBlock] = 1000;
+
+	new iHull = g_bPrevInDuck[id] ? HULL_HEAD : HULL_HUMAN;
+	new Float:flDestination[3];
+	flDestination = g_flPrevOrigin[id];
+	flDestination[2] -= 10.0;
+
+	new iTrace = create_tr2();
+	engfunc(EngFunc_TraceHull, g_flPrevOrigin[id], flDestination, DONT_IGNORE_MONSTERS, iHull, id, iTrace);
+
+	new Float:flFraction;
+	new Float:flGroundNormal[3];
+	get_tr2(iTrace, TR_flFraction, flFraction);
+	get_tr2(iTrace, TR_vecPlaneNormal, flGroundNormal);
+	free_tr2(iTrace);
+
+	if (flFraction >= 1.0 || flGroundNormal[2] < 0.7) {
+		return;
+	}
+
+	new Float:flTraceHeight = 0.1 + 10.0 * flFraction;
+	new Float:flDirection[3];
+	flDirection = g_flPrevVelocity[id];
+	new Float:flHorSpeed = vector_hor_length(flDirection);
+	if (flHorSpeed <= 0.1) {
+		flDirection = g_flVelocity[id];
+		flHorSpeed = vector_hor_length(flDirection);
+	}
+	if (flHorSpeed > 0.1) {
+		flDirection[0] /= flHorSpeed;
+		flDirection[1] /= flHorSpeed;
+	}
+
+	new Float:flOriginMove[3], Float:flNormalMove[3];
+	new bool:bHasMove = bool:(flHorSpeed > 0.1
+		&& trace_jumpoff_direction_edge(id, flDirection, flTraceHeight, iHull, flOriginMove, flNormalMove));
+	new Float:flOriginX[3], Float:flNormalX[3], bool:bHasX;
+	new Float:flOriginY[3], Float:flNormalY[3], bool:bHasY;
+
+	if (floatabs(g_flPrevVelocity[id][0]) > 0.01) {
+		bHasX = trace_jumpoff_axis_edge(id, 0, g_flPrevVelocity[id][0] > 0.0 ? 1 : -1,
+			flTraceHeight, iHull, flOriginX, flNormalX);
+	}
+	if (floatabs(g_flPrevVelocity[id][1]) > 0.01) {
+		bHasY = trace_jumpoff_axis_edge(id, 1, g_flPrevVelocity[id][1] > 0.0 ? 1 : -1,
+			flTraceHeight, iHull, flOriginY, flNormalY);
+	}
+
+	if (!bHasMove && !bHasX && !bHasY) {
+		return;
+	}
+
+	if (bHasMove) {
+		g_flJumpOffOrigin[id] = flOriginMove;
+		g_flJumpOffNormal[id] = flNormalMove;
+	} else if (bHasX && (!bHasY || vector_hor_distance(g_flPrevOrigin[id], flOriginX)
+		<= vector_hor_distance(g_flPrevOrigin[id], flOriginY))) {
+		g_flJumpOffOrigin[id] = flOriginX;
+		g_flJumpOffNormal[id] = flNormalX;
+	} else {
+		g_flJumpOffOrigin[id] = flOriginY;
+		g_flJumpOffNormal[id] = flNormalY;
+	}
+	g_bJumpOffEdgeFound[id] = true;
+
+	new Float:flJumpOff =
+		(g_flJumpOffOrigin[id][0] - g_flPrevOrigin[id][0]) * g_flJumpOffNormal[id][0]
+		+ (g_flJumpOffOrigin[id][1] - g_flPrevOrigin[id][1]) * g_flJumpOffNormal[id][1];
+
+	if (flJumpOff > JUMP_GEOMETRY_EPSILON && flJumpOff <= JUMP_EDGE_TRACE_DISTANCE) {
+		g_eJumpstats[id][js_flJof] = flJumpOff - JUMP_GEOMETRY_EPSILON;
+		show_jof(id, g_eJumpstats[id][js_flJof]);
+	}
+
+}
+
+stock calc_landing_block(id, Float:flFinishOrigin[3], bool:bAirFinish) {
+	g_eJumpstats[id][js_iJumpBlock] = 1000;
+	g_eJumpstats[id][js_flLanding] = 0.0;
+
+	if (!g_bJumpOffEdgeFound[id]) {
+		return;
+	}
+
+	new Float:flDirection[3];
+	flDirection = g_flPrevVelocity[id];
+	new Float:flHorSpeed = vector_hor_length(flDirection);
+	if (flHorSpeed <= 0.1) {
+		flDirection = g_flVelocity[id];
+		flHorSpeed = vector_hor_length(flDirection);
+	}
+	if (flHorSpeed <= 0.1) {
+		return;
+	}
+
+	flDirection[0] /= flHorSpeed;
+	flDirection[1] /= flHorSpeed;
+
+	new Float:flStart[3], Float:flDestination[3];
+	flStart = flFinishOrigin;
+	flDestination = flFinishOrigin;
+	if (bAirFinish) {
+		flDestination[0] += JUMP_EDGE_TRACE_DISTANCE * flDirection[0];
+		flDestination[1] += JUMP_EDGE_TRACE_DISTANCE * flDirection[1];
+	} else {
+		flStart[0] -= JUMP_EDGE_TRACE_DISTANCE * flDirection[0];
+		flStart[1] -= JUMP_EDGE_TRACE_DISTANCE * flDirection[1];
+	}
+	flStart[2] -= 0.1;
+	flDestination[2] -= 0.1;
+
+	new iTrace = create_tr2();
+	new iHull = g_bInDuck[id] ? HULL_HEAD : HULL_HUMAN;
+	engfunc(EngFunc_TraceHull, flStart, flDestination, DONT_IGNORE_MONSTERS, iHull, id, iTrace);
+
+	new Float:flFraction;
+	get_tr2(iTrace, TR_flFraction, flFraction);
+	if (flFraction >= 1.0 || get_tr2(iTrace, TR_AllSolid)) {
+		free_tr2(iTrace);
+		return;
+	}
+
+	new Float:flLandOrigin[3], Float:flLandNormal[3];
+	get_tr2(iTrace, TR_vecEndPos, flLandOrigin);
+	get_tr2(iTrace, TR_vecPlaneNormal, flLandNormal);
+	free_tr2(iTrace);
+
+	new Float:flLanding =
+		(flLandOrigin[0] - flFinishOrigin[0]) * flLandNormal[0]
+		+ (flLandOrigin[1] - flFinishOrigin[1]) * flLandNormal[1];
+	if (bAirFinish) {
+		flLanding = -flLanding;
+	}
+	if (flLanding <= JUMP_GEOMETRY_EPSILON || flLanding > JUMP_EDGE_TRACE_DISTANCE) {
+		return;
+	}
+	flLanding -= JUMP_GEOMETRY_EPSILON;
+
+	new Float:flEndZ = flFinishOrigin[2] + (g_bInDuck[id] ? 18.0 : 0.0);
+	if (floatabs(flEndZ - g_flFirstJump[id][2]) > JUMP_GEOMETRY_EPSILON) {
+		return;
+	}
+
+	new Float:flNormalDot = g_flJumpOffNormal[id][0] * flLandNormal[0]
+		+ g_flJumpOffNormal[id][1] * flLandNormal[1];
+	if (flNormalDot > -0.95) {
+		return;
+	}
+
+	new Float:flBlock = 32.0
+		+ (flLandOrigin[0] - g_flJumpOffOrigin[id][0]) * g_flJumpOffNormal[id][0]
+		+ (flLandOrigin[1] - g_flJumpOffOrigin[id][1]) * g_flJumpOffNormal[id][1]
+		+ JUMP_GEOMETRY_EPSILON * 2.0;
+	new Float:flMeasuredDistance = flBlock + g_eJumpstats[id][js_flJof] + flLanding;
+	if (flBlock <= 0.0 || flBlock >= 320.0
+	|| flMeasuredDistance > g_eJumpstats[id][js_flDistance] + 10.0
+	|| flBlock + g_eJumpstats[id][js_flJof] >= g_eJumpstats[id][js_flDistance]) {
+		return;
+	}
+
+	g_eJumpstats[id][js_iJumpBlock] = floatround(flBlock, floatround_round);
+	g_eJumpstats[id][js_flLanding] = flLanding;
 }

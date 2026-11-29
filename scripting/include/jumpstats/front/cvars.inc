@@ -48,7 +48,6 @@ enum JS_CVAR {
 	c_iSpeed,
 	c_iConsoleBug,
 	c_iNoslow,
-	c_iUseForwards,
 	Float:c_iGravity
 }
 
@@ -123,8 +122,6 @@ init_cvars() {
 	bind_pcvar_num(register_cvar("js_console_fix", "0"),	g_pCvar[c_iConsoleBug]);
 
 	bind_pcvar_num(register_cvar("js_noslowdown", "0"),		g_pCvar[c_iNoslow]);
-
-	bind_pcvar_num(register_cvar("js_use_forwards", "1"),	g_pCvar[c_iUseForwards]);
 
 	bind_pcvar_float(get_cvar_pointer("sv_gravity"),		g_pCvar[c_iGravity]);
 }
