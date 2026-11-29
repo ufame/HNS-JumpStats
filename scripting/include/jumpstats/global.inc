@@ -214,6 +214,7 @@ new g_iOldStrButtons[MAX_PLAYERS + 1];
 new Float:g_flStrOldAngle[MAX_PLAYERS + 1];
 
 new bool:g_isFalling[MAX_PLAYERS + 1];
+new Float:g_flFallGroundNormalZ[MAX_PLAYERS + 1];
 new bool:g_isTouched[MAX_PLAYERS + 1];
 new bool:g_bSlide[MAX_PLAYERS + 1];
 new bool:g_bPrevSlide[MAX_PLAYERS + 1];

@@ -104,6 +104,7 @@ stock process_player_move(id) {
 		g_iFog[id]++;
 
 		if (!g_isOldGround[id]) {
+			update_fall_ground_surface(id);
 			g_flPreHorSpeed[id] = g_flHorSpeed[id];
 			if (g_eWhichJump[id] != jt_Not) {
 				if (isLadder && g_eWhichJump[id] == jt_LadderJump) {

@@ -1,3 +1,6 @@
+const Float:FALLRUN_MIN_GROUND_NORMAL_Z = 0.7;
+const Float:FALLRUN_MAX_GROUND_NORMAL_Z = 0.999;
+
 stock in_fall_js(id, iFog, bool:isDuck, bool:isJump) {
 	new Float:flPlayerGravity;
 	get_entvar(id, var_gravity, flPlayerGravity);
@@ -19,7 +22,15 @@ stock in_fall_js(id, iFog, bool:isDuck, bool:isJump) {
 		return;
 	}
 
-	if (iFog > 10) {
+	new bool:bRecentDuck = bool:(g_bPrevInDuck[id]
+		|| g_bOldInDuck[0][id]
+		|| g_bOldInDuck[1][id]);
+	new bool:bFallRun = bool:(iFog <= 10
+		&& bRecentDuck
+		&& g_flFallGroundNormalZ[id] >= FALLRUN_MIN_GROUND_NORMAL_Z
+		&& g_flFallGroundNormalZ[id] < FALLRUN_MAX_GROUND_NORMAL_Z);
+
+	if (iFog > 10 || (!bBoost && !bFallRun)) {
 		g_isFalling[id] = true;
 		g_eJumpType[id] = IS_JUMP;
 		g_iJumps[id] = 0;
@@ -27,7 +38,25 @@ stock in_fall_js(id, iFog, bool:isDuck, bool:isJump) {
 		show_pre(id, PRE_FALL, g_flHorSpeed[id]);
 	} else if (bBoost) {
 		show_pre(id, PRE_BOOST, g_flOldHorSpeed[id], iFog, g_flPrevHorSpeed[id]);
-	} else { // TODO: Лучше сделать отдельно детекторы типа, и для фалл ран придумать цвета
+	} else {
 		show_pre(id, PRE_FALLRUN, g_flPreHorSpeed[id], iFog, g_flPrevHorSpeed[id], get_dd_fog_type(iFog));
 	}
+}
+
+stock update_fall_ground_surface(id) {
+	new Float:flDestination[3];
+	flDestination = g_flOrigin[id];
+	flDestination[2] -= 10.0;
+
+	new iTrace = create_tr2();
+	engfunc(EngFunc_TraceHull, g_flOrigin[id], flDestination, DONT_IGNORE_MONSTERS,
+		g_bInDuck[id] ? HULL_HEAD : HULL_HUMAN, id, iTrace);
+
+	new Float:flFraction;
+	new Float:flGroundNormal[3];
+	get_tr2(iTrace, TR_flFraction, flFraction);
+	get_tr2(iTrace, TR_vecPlaneNormal, flGroundNormal);
+	free_tr2(iTrace);
+
+	g_flFallGroundNormalZ[id] = flFraction < 1.0 ? flGroundNormal[2] : 0.0;
 }
