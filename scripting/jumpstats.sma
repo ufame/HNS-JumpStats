@@ -12,8 +12,9 @@ public plugin_init() {
 	RegisterHookChain(RG_PM_AirMove, "rgPMAirMoveTouch");
 	register_forward(FM_CmdStart, "fwCmdStart_Post", true);
 
-	RegisterHookChain(RG_CBasePlayer_Observer_SetMode,"RG_CBasePlayerObserverSetMode_Pre", .post = true);
+	RegisterHookChain(RG_CBasePlayer_Observer_SetMode,"RG_CBasePlayerObserverSetMode_Post", .post = true);
 	RegisterHookChain(RG_CBasePlayer_Observer_FindNextPlayer,"RG_CBasePlayerObserverFindNextPlayer_Post", .post = true);
+	RegisterHookChain(RG_CBasePlayer_Observer_Think, "RG_CBasePlayerObserverThink_Post", .post = true);
 
 	init_menus();
 }
@@ -348,34 +349,17 @@ stock process_air_move(id) {
 
 }
 
-public RG_CBasePlayerObserverSetMode_Pre(const id, iMode) {
-	if (is_user_hltv(id)) {
-		g_isUserSpec[id] = 0;
-		return HC_CONTINUE;
-	}
-
-	new iLastMode = get_member(id, m_iObserverLastMode);
-	if (iLastMode != OBS_CHASE_FREE && iLastMode != OBS_IN_EYE) {
-		g_isUserSpec[id] = 0;
-		return HC_CONTINUE;
-	}
-
-	new iTarget = get_member(id, m_hObserverTarget);
-
-	g_isUserSpec[id] = iTarget;
-	
+public RG_CBasePlayerObserverSetMode_Post(const id, iMode) {
+	update_jumpstats_observer_target(id, iMode);
 	return HC_CONTINUE;
 }
 
 public RG_CBasePlayerObserverFindNextPlayer_Post(const id) {
-	if (is_user_hltv(id)) {
-		g_isUserSpec[id] = 0;
-		return;
-	}
+	update_jumpstats_observer_target(id, get_entvar(id, var_iuser1));
+}
 
-	new iTarget = get_member(id, m_hObserverTarget);
-
-	g_isUserSpec[id] = iTarget;
+public RG_CBasePlayerObserverThink_Post(const id) {
+	update_jumpstats_observer_target(id, get_entvar(id, var_iuser1));
 }
 
 

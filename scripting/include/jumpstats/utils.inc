@@ -1,5 +1,60 @@
 stock bool:is_jumpstats_hud_recipient(const viewer, const player) {
-	return !is_user_hltv(viewer) && (viewer == player || g_isUserSpec[viewer] == player);
+	if (!is_user_connected(viewer) || is_user_hltv(viewer)) {
+		return false;
+	}
+
+	if (viewer == player) {
+		return true;
+	}
+
+	if (is_user_alive(viewer) || g_isUserSpec[viewer] != player) {
+		return false;
+	}
+
+	new iMode = get_entvar(viewer, var_iuser1);
+	return is_jumpstats_observer_mode(iMode) && get_member(viewer, m_hObserverTarget) == player;
+}
+
+stock bool:is_jumpstats_observer_mode(const iMode) {
+	switch (iMode) {
+		case OBS_CHASE_LOCKED, OBS_CHASE_FREE, OBS_IN_EYE, OBS_MAP_CHASE: {
+			return true;
+		}
+	}
+
+	return false;
+}
+
+stock update_jumpstats_observer_target(const id, iMode) {
+	new iCurrentMode = get_entvar(id, var_iuser1);
+	if (iMode != iCurrentMode) {
+		iMode = iCurrentMode;
+	}
+
+	new iTarget;
+	if (!is_user_hltv(id) && !is_user_alive(id) && is_jumpstats_observer_mode(iMode)) {
+		iTarget = get_member(id, m_hObserverTarget);
+
+		if (iTarget < 1 || iTarget > MaxClients || !is_user_alive(iTarget)) {
+			iTarget = 0;
+		}
+	}
+
+	if (g_isUserSpec[id] != iTarget) {
+		clear_jumpstats_hud(id);
+		g_isUserSpec[id] = iTarget;
+	}
+}
+
+stock clear_jumpstats_hud(const id) {
+	clear_jumpstats_hud_channel(id, g_pCvar[c_iSpeed]);
+	clear_jumpstats_hud_channel(id, g_pCvar[c_iPre]);
+	clear_jumpstats_hud_channel(id, g_pCvar[c_iStats]);
+}
+
+stock clear_jumpstats_hud_channel(const id, const iChannel) {
+	set_hudmessage(0, 0, 0, -1.0, -1.0, 0, 0.0, 0.0, 0.0, 0.0, iChannel);
+	show_hudmessage(id, " ");
 }
 
 stock reset_jump_geometry(id) {
